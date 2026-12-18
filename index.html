@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Margins · Find your book club</title>
+<meta name="description" content="Clickable prototype: a book club signup flow that matches you with a club from three books you love.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap">
+<style>
+  /* Margins: a page of a book. Text column + a real margin for notes.
+     Highlighter yellow means one thing only: "this is you". */
+  :root {
+    --paper: #F5F6F1;
+    --field: #FFFFFF;
+    --ink: #1C2238;
+    --pencil: #5A5F6E;
+    --rule: #DCDED6;
+    --rule-strong: #B4B8AE;
+    --board: #1C2238;
+    --ghost: #DADCD2;
+    --ghost-2: #CBCFC3;
+    --ghost-3: #E2E3DB;
+    --ghost-band: rgba(28, 34, 56, .16);
+    --hl: #F4E45C;
+    --hl-ink: #1C2238;
+    --btn: #1C2238;
+    --btn-ink: #F5F6F1;
+    --btn-hover: #2E3860;
+    --error: #A3302A;
+    --ok: #2B6A4E;
+    --focus: #2457D6;
+    --serif: "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --main: 36rem;
+    --margin: 13rem;
+    --gutter: 3rem;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #151829;
+      --field: #1C2036;
+      --ink: #E8E9EF;
+      --pencil: #A4A9B9;
+      --rule: #2A2F46;
+      --rule-strong: #454B68;
+      --board: #4A5272;
+      --ghost: #262B42;
+      --ghost-2: #2E3450;
+      --ghost-3: #21253A;
+      --ghost-band: rgba(232, 233, 239, .14);
+      --hl: #EAD94F;
+      --hl-ink: #151829;
+      --btn: #E8E9EF;
+      --btn-ink: #151829;
+      --btn-hover: #FFFFFF;
+      --error: #F2948A;
+      --ok: #86C9A6;
+      --focus: #8AB0FF;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.5 var(--ui);
+    min-height: 100vh;
+    font-optical-sizing: auto;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--serif); margin: 0; }
+  h1 { font-size: 2.25rem; line-height: 1.12; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+  h1:focus, h2:focus, h3:focus { outline: none; }
+  h2 { font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
+  h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+  p { margin: 0; }
+  em { font-style: italic; }
+
+  .shell { max-width: calc(var(--main) + var(--margin) + var(--gutter) + 48px); margin: 0 auto; padding: 28px 24px 96px; }
+
+  /* Masthead + progress */
+  .masthead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 44px; }
+  .wordmark { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 1.5rem; letter-spacing: -.01em; }
+  .progress { flex: 1 1 22rem; max-width: var(--main); }
+  .progress ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; padding: 0; }
+  .progress li { display: flex; flex-direction: column; gap: 6px; font-size: .8125rem; color: var(--pencil); }
+  .progress .bar { height: 3px; background: var(--rule); }
+  .progress li.done .bar, .progress li.current .bar { background: var(--ink); }
+  .progress li.current { color: var(--ink); font-weight: 700; }
+
+  /* Banner */
+  .banner {
+    max-width: var(--main); display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap;
+    border: 1px solid var(--rule-strong); border-radius: 4px; padding: 8px 8px 8px 16px; margin-bottom: 32px; font-size: .9375rem;
+  }
+
+  /* Page grid: text column + margin */
+  .row { display: grid; grid-template-columns: minmax(0, var(--main)) var(--margin); column-gap: var(--gutter); align-items: start; }
+  .row + .row, .row + form { margin-top: 32px; }
+  .row.tight + .row.tight { margin-top: 20px; }
+  .row + .row.close { margin-top: 14px; }
+  .col > * + * { margin-top: 16px; }
+  .mnote {
+    position: relative; font-family: var(--serif); font-style: italic; font-size: .9375rem; line-height: 1.5; color: var(--pencil);
+    padding-top: 3px;
+  }
+  .mnote::before { content: ""; position: absolute; left: calc(var(--gutter) * -.6); top: 1em; width: calc(var(--gutter) * .4); height: 1px; background: var(--rule-strong); }
+  .mnote > * + * { margin-top: 10px; }
+  .mnote strong { font-family: var(--ui); font-style: normal; font-weight: 700; font-size: .8125rem; color: var(--ink); display: block; }
+  .mnote .why-label { font-style: normal; color: var(--ink); }
+  .mnote em { font-style: normal; } /* titles go upright inside italic notes */
+  .row.tight .mnote > * + * { margin-top: 4px; }
+  .mnote ol { margin: 0; padding-left: 1.1em; }
+  .mnote li + li { margin-top: 6px; }
+
+  .display { font-size: clamp(2.6rem, 7.2vw, 3.75rem); line-height: 1.02; font-weight: 500; letter-spacing: -.028em; }
+  .lede { font-family: var(--serif); font-size: 1.25rem; line-height: 1.45; }
+  .muted { color: var(--pencil); }
+  .small { font-size: .9375rem; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 52px; padding: 0 24px; min-width: 13rem; border-radius: 6px; border: 1.5px solid transparent;
+    font: 700 1.0625rem/1 var(--ui); cursor: pointer; text-decoration: none;
+    transition: background-color .15s, border-color .15s, transform .1s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-primary { background: var(--btn); color: var(--btn-ink); }
+  .btn-primary:hover:not([disabled]) { background: var(--btn-hover); }
+  .btn-secondary { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+  .btn-secondary:hover:not([disabled]) { border-color: var(--ink); }
+  .btn-small { min-height: 44px; min-width: 0; padding: 0 18px; font-size: 1rem; }
+  .btn-block { width: 100%; }
+  .link-btn {
+    background: none; border: 0; padding: 10px 2px; min-height: 44px; color: var(--ink);
+    font: 700 .9375rem var(--ui); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
+  .link-btn:hover { text-decoration-thickness: 2px; }
+  .link-btn.muted-link { color: var(--pencil); }
+  .actions { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; }
+  .back { display: inline-block; margin: -12px 0 12px; }
+
+  /* Forms */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label, .label { font-weight: 700; font-size: 1rem; }
+  .optional { font-weight: 400; color: var(--pencil); }
+  input[type="text"], input[type="email"] {
+    width: 100%; min-height: 52px; padding: 12px 14px; font: 1.0625rem var(--ui); color: var(--ink);
+    background: var(--field); border: 1.5px solid var(--rule-strong); border-radius: 4px;
+  }
+  input::placeholder { color: var(--pencil); opacity: .8; }
+  input:focus { border-color: var(--ink); outline: 3px solid var(--focus); outline-offset: 1px; }
+  input[aria-invalid="true"] { border-color: var(--error); }
+  .hint { font-size: .875rem; color: var(--pencil); min-height: 1.3em; }
+  .hint.ok { color: var(--ok); }
+  .error { color: var(--error); font-size: .9375rem; font-weight: 700; }
+  .or { color: var(--pencil); font-size: .9375rem; }
+  .code-input { letter-spacing: .5em; font-size: 1.5rem !important; font-variant-numeric: tabular-nums; max-width: 14rem; }
+  .google-btn { background: var(--field); color: var(--ink); border-color: var(--rule-strong); }
+  .google-btn:hover { border-color: var(--ink); }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { padding: 0; font-family: var(--serif); font-size: 1.25rem; font-weight: 600; margin-bottom: 12px; }
+
+  /* Combobox */
+  .combo-wrap { position: relative; }
+  .listbox {
+    position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px);
+    margin: 0; padding: 4px; list-style: none; max-height: 320px; overflow-y: auto;
+    background: var(--field); border: 1.5px solid var(--ink); border-radius: 4px; box-shadow: 0 12px 28px rgba(28, 34, 56, .14);
+  }
+  .listbox li { padding: 8px 12px; border-radius: 3px; cursor: pointer; display: flex; flex-direction: column; min-height: 48px; justify-content: center; }
+  .listbox li .t { font-family: var(--serif); font-weight: 600; }
+  .listbox li .a { font-size: .875rem; color: var(--pencil); }
+  .listbox li[aria-selected="true"], .listbox li:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .listbox li.custom { border-top: 1px solid var(--rule); margin-top: 4px; border-radius: 0 0 3px 3px; }
+  .listbox li.custom .t { font-family: var(--ui); font-weight: 400; }
+
+  /* The shelf */
+  .shelf { margin: 0; --s: 1; }
+  .shelf.small { --s: .62; }
+  .shelf-books {
+    display: flex; align-items: flex-end; gap: 3px; padding: 0 14px; min-height: calc(196px * var(--s));
+    border-bottom: 9px solid var(--board); position: relative;
+  }
+  .shelf-books::after { content: ""; position: absolute; left: 0; right: 0; bottom: -15px; height: 6px; background: linear-gradient(rgba(28, 34, 56, .16), transparent); }
+  .spine {
+    --i: 0;
+    flex: none; position: relative; width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s));
+    background-color: var(--c); color: #F4F0E6; border-radius: 3px 3px 1px 1px;
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 28%, rgba(0, 0, 0, 0) 72%, rgba(0, 0, 0, .22));
+    display: flex; align-items: center; justify-content: center; transform-origin: bottom left;
+  }
+  .spine::before, .spine::after {
+    content: ""; position: absolute; left: 0; right: 0; height: calc(7px * var(--s));
+    border-top: 1.5px solid rgba(244, 240, 230, .45); border-bottom: 1.5px solid rgba(244, 240, 230, .45);
+  }
+  .spine::before { top: calc(14px * var(--s)); }
+  .spine::after { bottom: calc(14px * var(--s)); }
+  .spine span {
+    writing-mode: vertical-rl; font-family: var(--serif); font-style: italic; font-size: calc(14px * var(--s)); line-height: 1;
+    max-height: calc(var(--h) * var(--s) - 52px * var(--s)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .spine.flat {
+    margin-left: auto; width: calc(168px * var(--s)); height: calc(32px * var(--s)); transform-origin: center;
+    background-image: linear-gradient(rgba(255, 255, 255, .12), rgba(0, 0, 0, .2)); filter: saturate(.6);
+  }
+  .spine.flat::before, .spine.flat::after { top: 0; bottom: 0; height: auto; width: calc(7px * var(--s)); border: 0; border-left: 1.5px solid rgba(244, 240, 230, .45); border-right: 1.5px solid rgba(244, 240, 230, .45); }
+  .spine.flat::before { left: calc(12px * var(--s)); right: auto; }
+  .spine.flat::after { right: calc(12px * var(--s)); left: auto; }
+  .spine.flat span { writing-mode: horizontal-tb; max-width: calc(120px * var(--s)); max-height: none; }
+  .spine.ghost {
+    background-color: var(--ghost); overflow: hidden;
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .07));
+  }
+  .spine.ghost.t2 { background-color: var(--ghost-2); }
+  .spine.ghost.t3 { background-color: var(--ghost-3); }
+  .spine.ghost::before, .spine.ghost::after { border-color: var(--ghost-band); }
+  .spine.ghost.lean { transform: rotate(-9deg); margin-left: 10px; }
+  .shelf.filled .shelf-books { overflow: hidden; } /* a full shelf just runs off the edge on narrow screens */
+  .slot {
+    flex: none; width: calc(44px * var(--s)); height: calc(172px * var(--s)); border: 2px dashed var(--pencil); border-bottom: 0; border-radius: 3px 3px 0 0; margin: 0 3px;
+  }
+  .spine.yours { box-shadow: 0 0 0 3px var(--paper), 0 0 0 7px var(--hl); }
+  .spine.arrive { animation: arrive .55s var(--ease) both; }
+  @keyframes arrive { from { transform: translateY(-48px) rotate(-6deg); opacity: 0; } 70% { transform: translateY(3px); opacity: 1; } }
+  .shelf.reading .spine:not(.flat) { animation: pull 1.2s var(--ease) infinite; animation-delay: calc(var(--i) * .3s); }
+  @keyframes pull { 0%, 55%, 100% { transform: none; } 22% { transform: translateY(-20px) rotate(-5deg); } }
+  .shelf figcaption { margin-top: 22px; }
+
+  /* Loading */
+  .loading-steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: .9375rem; color: var(--pencil); }
+  .loading-steps li { display: flex; gap: 10px; align-items: baseline; }
+  .loading-steps li::before { content: ""; width: .6em; height: .6em; border-radius: 50%; border: 1.5px solid currentColor; flex: none; transform: translateY(-.05em); }
+  .loading-steps li.done { color: var(--ok); }
+  .loading-steps li.done::before { background: currentColor; }
+  .loading-steps li.now { color: var(--ink); font-weight: 700; }
+  .loading-steps li.now::before { background: var(--hl); border-color: var(--ink); }
+
+  /* Profile */
+  .summary { font-family: var(--serif); font-size: 1.5rem; line-height: 1.38; font-weight: 400; letter-spacing: -.01em; }
+  .group-h { font-family: var(--ui); font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; margin: 0; padding: 0; }
+  .chip { display: inline-flex; align-items: center; min-height: 44px; }
+  .hl {
+    font-family: var(--serif); font-size: 1.1875rem; color: var(--hl-ink); padding: 1px 7px;
+    background: var(--hl); border-radius: 2px 6px 3px 7px / 6px 3px 7px 2px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .chip.entering .hl { animation: swipe .45s var(--ease) both; }
+  @keyframes swipe { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
+  .chip .hl { background-color: transparent; background-image: linear-gradient(var(--hl), var(--hl)); background-repeat: no-repeat; background-size: 100% 100%; }
+  .chip button {
+    width: 36px; height: 36px; margin-left: 2px; border-radius: 4px; border: 0; background: transparent; color: var(--pencil);
+    font-size: 1.25rem; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  }
+  .chip button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .note-box { font-size: .9375rem; padding: 12px 14px; border-left: 3px solid var(--hl); background: color-mix(in srgb, var(--hl) 16%, transparent); }
+  .suggest { border-top: 1px solid var(--rule); padding-top: 16px; }
+  .suggest .group-h { margin-top: 14px; }
+  .suggest .group-h:first-child { margin-top: 0; }
+  .suggest .chips { gap: 8px; }
+  .suggest .chips button {
+    background: transparent; border: 1.5px solid var(--rule-strong); border-radius: 4px; min-height: 40px; padding: 0 12px;
+    font: 400 .9375rem var(--ui); color: var(--ink); cursor: pointer;
+  }
+  .suggest .chips button:hover { border-color: var(--ink); }
+
+  /* Clubs */
+  .clubs { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule); }
+  .club { border-top: 1px solid var(--rule); padding: 26px 0; transition: opacity .22s var(--ease), transform .22s var(--ease); }
+  .club article { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; }
+  .club .shelf { --s: .5; align-self: start; }
+  .club .shelf-books { padding: 0 6px; min-height: 0; border-bottom-width: 5px; }
+  .club .shelf-books::after { display: none; }
+  .club.leaving { opacity: 0; transform: translateX(-24px); }
+  .club.entering { animation: slideIn .35s var(--ease); }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } }
+  .club-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .badge { font-size: .8125rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; white-space: nowrap; }
+  .badge.best { background: var(--hl); color: var(--hl-ink); }
+  .badge.wild { border: 1.5px dashed var(--ink); }
+  .club .meta { font-size: .9375rem; color: var(--pencil); margin-top: 4px; }
+  .club .reason { font-family: var(--serif); font-size: 1.125rem; line-height: 1.45; margin-top: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px 12px; list-style: none; padding: 0; margin: 12px 0 0; font-size: .875rem; color: var(--pencil); }
+  .tags li.match { color: var(--hl-ink); background: var(--hl); padding: 0 6px; border-radius: 2px 5px 2px 6px / 5px 2px 6px 2px; }
+  .club .first { margin-top: 12px; font-size: .9375rem; }
+  .club .first em { font-family: var(--serif); font-size: 1.0625rem; }
+  .club .actions { margin-top: 18px; }
+  .surprise { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+
+  /* Confirmation: a library card */
+  .libcard {
+    background: var(--field); border: 1px solid var(--rule-strong); border-top: 5px double var(--error); border-radius: 2px;
+    padding: 6px 20px 10px;
+  }
+  .libcard h2 { line-height: 48px; border-bottom: 1px solid var(--rule); }
+  .libcard dl { margin: 0; display: grid; grid-template-columns: 8.5rem 1fr; }
+  .libcard dt, .libcard dd { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .libcard dt { color: var(--pencil); font-size: .9375rem; }
+  .libcard dd { margin: 0; font-family: var(--serif); font-size: 1.0625rem; }
+  .libcard dt:last-of-type, .libcard dd:last-of-type { border-bottom: 0; }
+
+  /* Demo metrics */
+  .metrics {
+    position: fixed; right: 16px; bottom: 16px; z-index: 50; width: 270px; font-size: .875rem;
+    background: var(--paper); border: 1.5px solid var(--ink); border-radius: 4px; padding: 14px 16px;
+  }
+  .metrics h2 { font-family: var(--ui); font-size: .9375rem; font-weight: 700; margin-bottom: 8px; }
+  .metrics dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; }
+  .metrics dt { color: var(--pencil); }
+  .metrics dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+  .metrics hr { border: 0; border-top: 1px solid var(--rule); margin: 6px 0; grid-column: 1 / -1; width: 100%; }
+  .metrics .kpi dt { color: var(--ink); font-weight: 700; }
+  .metrics .link-btn { padding: 6px 0 0; min-height: 0; font-size: .8125rem; }
+  @media (max-width: 1320px) { .metrics { position: static; width: auto; max-width: var(--main); margin-top: 40px; } }
+
+  footer.foot { margin-top: 56px; max-width: var(--main); font-size: .8125rem; color: var(--pencil); }
+
+  /* Narrow screens: the margin folds under the text */
+  @media (max-width: 880px) {
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .mnote { margin-top: 14px; padding: 0 0 0 14px; border-left: 2px solid var(--rule-strong); }
+    .mnote::before { display: none; }
+    .masthead { margin-bottom: 32px; }
+  }
+  @media (max-width: 560px) {
+    .shell { padding: 20px 18px 72px; }
+    .btn:not(.btn-small) { width: 100%; }
+    h1 { font-size: 1.875rem; }
+    .summary { font-size: 1.3125rem; }
+    .club article { gap: 14px; }
+    .shelf { --s: .74; }
+    .shelf.small { --s: .56; }
+    .shelf-books { padding: 0 8px; }
+    .libcard dl { grid-template-columns: 7rem 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead">
+    <span class="wordmark">Margins</span>
+    <nav class="progress" aria-label="Signup progress">
+      <ol id="progress"></ol>
+    </nav>
+  </header>
+
+  <div id="banner-slot"></div>
+  <main id="app"></main>
+  <div id="metrics-slot"></div>
+  <footer class="foot">Prototype for a case study. No real accounts, emails or AI calls.</footer>
+</div>
+
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     Data
+     --------------------------------------------------------------- */
+  const PACE = { S: 'Slow burn', M: 'Medium pace', F: 'Page-turner' };
+
+  // [title, author, genres, pace, styles]
+  const RAW_BOOKS = [
+    ['Station Eleven', 'Emily St. John Mandel', 'Literary fiction|Speculative', 'S', 'Character-driven|Atmospheric|Emotional'],
+    ['The Road', 'Cormac McCarthy', 'Literary fiction|Speculative', 'S', 'Atmospheric|Emotional'],
+    ['Never Let Me Go', 'Kazuo Ishiguro', 'Literary fiction|Speculative', 'S', 'Character-driven|Emotional|Big ideas'],
+    ['The Remains of the Day', 'Kazuo Ishiguro', 'Literary fiction|Classics', 'S', 'Character-driven|Emotional'],
+    ['A Little Life', 'Hanya Yanagihara', 'Literary fiction', 'S', 'Character-driven|Emotional'],
+    ['Normal People', 'Sally Rooney', 'Literary fiction|Romance', 'M', 'Character-driven|Emotional'],
+    ['Tomorrow, and Tomorrow, and Tomorrow', 'Gabrielle Zevin', 'Literary fiction', 'M', 'Character-driven|Emotional'],
+    ['The Goldfinch', 'Donna Tartt', 'Literary fiction', 'S', 'Character-driven|Atmospheric'],
+    ['The Secret History', 'Donna Tartt', 'Literary fiction|Mystery', 'M', 'Atmospheric|Twisty|Character-driven'],
+    ['Pachinko', 'Min Jin Lee', 'Historical fiction|Literary fiction', 'S', 'Character-driven|Emotional'],
+    ['The Book Thief', 'Markus Zusak', 'Historical fiction', 'M', 'Emotional|Character-driven'],
+    ['All the Light We Cannot See', 'Anthony Doerr', 'Historical fiction|Literary fiction', 'M', 'Emotional|Atmospheric'],
+    ['Wolf Hall', 'Hilary Mantel', 'Historical fiction|Literary fiction', 'S', 'Character-driven|Big ideas'],
+    ['The Nightingale', 'Kristin Hannah', 'Historical fiction', 'M', 'Emotional|Plot-driven'],
+    ['Lessons in Chemistry', 'Bonnie Garmus', 'Historical fiction', 'M', 'Funny|Character-driven'],
+    ['Gone Girl', 'Gillian Flynn', 'Thriller|Mystery', 'F', 'Twisty|Plot-driven'],
+    ['The Girl with the Dragon Tattoo', 'Stieg Larsson', 'Thriller|Mystery', 'F', 'Plot-driven|Twisty'],
+    ['The Silent Patient', 'Alex Michaelides', 'Thriller', 'F', 'Twisty|Plot-driven'],
+    ['Big Little Lies', 'Liane Moriarty', 'Mystery', 'F', 'Twisty|Funny|Character-driven'],
+    ['The Thursday Murder Club', 'Richard Osman', 'Mystery', 'M', 'Funny|Twisty'],
+    ['And Then There Were None', 'Agatha Christie', 'Mystery|Classics', 'F', 'Twisty|Plot-driven'],
+    ['Rebecca', 'Daphne du Maurier', 'Classics|Mystery', 'S', 'Atmospheric|Twisty'],
+    ['The Da Vinci Code', 'Dan Brown', 'Thriller', 'F', 'Plot-driven'],
+    ['Dune', 'Frank Herbert', 'Sci-fi|Classics', 'M', 'Big ideas|Atmospheric'],
+    ['Project Hail Mary', 'Andy Weir', 'Sci-fi', 'F', 'Funny|Plot-driven|Big ideas'],
+    ['The Martian', 'Andy Weir', 'Sci-fi', 'F', 'Funny|Plot-driven'],
+    ['The Left Hand of Darkness', 'Ursula K. Le Guin', 'Sci-fi|Classics', 'S', 'Big ideas'],
+    ['Klara and the Sun', 'Kazuo Ishiguro', 'Sci-fi|Literary fiction', 'S', 'Big ideas|Emotional'],
+    ['The Three-Body Problem', 'Liu Cixin', 'Sci-fi', 'M', 'Big ideas|Plot-driven'],
+    ['Children of Time', 'Adrian Tchaikovsky', 'Sci-fi', 'M', 'Big ideas'],
+    ['Hyperion', 'Dan Simmons', 'Sci-fi', 'M', 'Big ideas|Atmospheric'],
+    ['Neuromancer', 'William Gibson', 'Sci-fi', 'F', 'Atmospheric|Plot-driven'],
+    ['The Hobbit', 'J.R.R. Tolkien', 'Fantasy|Classics', 'M', 'Atmospheric|Plot-driven'],
+    ['The Name of the Wind', 'Patrick Rothfuss', 'Fantasy', 'M', 'Character-driven|Atmospheric'],
+    ['Circe', 'Madeline Miller', 'Fantasy|Literary fiction', 'M', 'Character-driven|Emotional'],
+    ['The Night Circus', 'Erin Morgenstern', 'Fantasy', 'S', 'Atmospheric'],
+    ['Piranesi', 'Susanna Clarke', 'Fantasy|Speculative', 'S', 'Atmospheric|Big ideas|Twisty'],
+    ['A Wizard of Earthsea', 'Ursula K. Le Guin', 'Fantasy|Classics', 'M', 'Atmospheric|Big ideas'],
+    ['Mistborn', 'Brandon Sanderson', 'Fantasy', 'F', 'Plot-driven|Twisty'],
+    ['The House in the Cerulean Sea', 'TJ Klune', 'Fantasy|Romance', 'M', 'Funny|Emotional'],
+    ['Pride and Prejudice', 'Jane Austen', 'Classics|Romance', 'M', 'Funny|Character-driven'],
+    ['Jane Eyre', 'Charlotte Brontë', 'Classics|Romance', 'S', 'Atmospheric|Character-driven'],
+    ['1984', 'George Orwell', 'Classics|Sci-fi', 'M', 'Big ideas'],
+    ['Frankenstein', 'Mary Shelley', 'Classics|Horror', 'S', 'Big ideas|Atmospheric'],
+    ['Beloved', 'Toni Morrison', 'Classics|Literary fiction', 'S', 'Emotional|Atmospheric'],
+    ['The Great Gatsby', 'F. Scott Fitzgerald', 'Classics', 'M', 'Character-driven|Atmospheric'],
+    ['Beach Read', 'Emily Henry', 'Romance', 'F', 'Funny|Emotional'],
+    ['The Seven Husbands of Evelyn Hugo', 'Taylor Jenkins Reid', 'Romance|Historical fiction', 'F', 'Twisty|Emotional|Character-driven'],
+    ['Red, White & Royal Blue', 'Casey McQuiston', 'Romance', 'F', 'Funny'],
+    ['The Hating Game', 'Sally Thorne', 'Romance', 'F', 'Funny'],
+    ['It', 'Stephen King', 'Horror', 'M', 'Atmospheric|Character-driven'],
+    ['The Shining', 'Stephen King', 'Horror|Classics', 'M', 'Atmospheric'],
+    ['Mexican Gothic', 'Silvia Moreno-Garcia', 'Horror|Historical fiction', 'M', 'Atmospheric|Twisty'],
+    ['The Haunting of Hill House', 'Shirley Jackson', 'Horror|Classics', 'S', 'Atmospheric'],
+    ['Sapiens', 'Yuval Noah Harari', 'Nonfiction', 'M', 'Big ideas'],
+    ['Educated', 'Tara Westover', 'Memoir|Nonfiction', 'M', 'Emotional'],
+    ['Becoming', 'Michelle Obama', 'Memoir|Nonfiction', 'M', 'Emotional'],
+    ['Thinking, Fast and Slow', 'Daniel Kahneman', 'Nonfiction', 'S', 'Big ideas'],
+    ['Braiding Sweetgrass', 'Robin Wall Kimmerer', 'Nonfiction', 'S', 'Big ideas|Atmospheric'],
+    ['Born a Crime', 'Trevor Noah', 'Memoir|Nonfiction', 'M', 'Funny|Emotional'],
+    ['Cloud Cuckoo Land', 'Anthony Doerr', 'Literary fiction|Speculative', 'M', 'Big ideas|Emotional'],
+    ['Cloud Atlas', 'David Mitchell', 'Literary fiction|Speculative', 'M', 'Big ideas|Twisty'],
+    ['The Midnight Library', 'Matt Haig', 'Speculative', 'F', 'Big ideas|Emotional'],
+    ['Where the Crawdads Sing', 'Delia Owens', 'Mystery|Literary fiction', 'M', 'Atmospheric|Emotional']
+  ];
+  const BOOKS = RAW_BOOKS.map(([t, a, g, p, s]) => ({ t, a, g: g.split('|'), p: PACE[p], s: s.split('|') }));
+
+  const VOCAB = {
+    genre: ['Literary fiction', 'Speculative', 'Sci-fi', 'Fantasy', 'Mystery', 'Thriller', 'Historical fiction', 'Romance', 'Horror', 'Classics', 'Nonfiction', 'Memoir'],
+    pace: ['Slow burn', 'Medium pace', 'Page-turner'],
+    style: ['Character-driven', 'Plot-driven', 'Big ideas', 'Atmospheric', 'Twisty', 'Funny', 'Emotional'],
+    discussion: ['Deep-dive discussions', 'Relaxed, social chats']
+  };
+  const TYPE_OF = {};
+  Object.entries(VOCAB).forEach(([type, list]) => list.forEach(l => { TYPE_OF[l] = type; }));
+  const GROUP_LABEL = { genre: 'Genres', pace: 'Pace', style: 'What you look for', discussion: 'Discussion style' };
+
+  const PHRASE = {
+    'Literary fiction': 'literary novels', 'Speculative': '“what if” fiction', 'Sci-fi': 'science fiction',
+    'Fantasy': 'fantasy', 'Mystery': 'mysteries', 'Thriller': 'thrillers', 'Historical fiction': 'historical fiction',
+    'Romance': 'romance', 'Horror': 'horror', 'Classics': 'classics', 'Nonfiction': 'nonfiction', 'Memoir': 'memoirs',
+    'Character-driven': 'character-led novels', 'Plot-driven': 'plot-first stories', 'Big ideas': 'books with big ideas',
+    'Atmospheric': 'atmospheric books', 'Twisty': 'stories with twists', 'Funny': 'funny books', 'Emotional': 'books that hit hard',
+    'Slow burn': 'slow-burn stories', 'Medium pace': 'steady, medium-paced reads', 'Page-turner': 'page-turners',
+    'Deep-dive discussions': 'long, deep-dive discussions', 'Relaxed, social chats': 'relaxed, social meetups'
+  };
+  const STYLE_ADJ = {
+    'Character-driven': 'character-led', 'Plot-driven': 'plot-first', 'Big ideas': 'idea-rich', 'Atmospheric': 'atmospheric',
+    'Twisty': 'twisty', 'Funny': 'funny', 'Emotional': 'emotional'
+  };
+  const PACE_ADJ = { 'Slow burn': 'an unhurried pace', 'Medium pace': 'a steady pace', 'Page-turner': 'a fast clip' };
+
+  const VIBE_WORDS = [
+    [/slow|quiet|unhurried|gentle/, 'Slow burn'], [/fast|page.?turn|gripping|pacy|binge/, 'Page-turner'],
+    [/character|people|relationship/, 'Character-driven'], [/plot|action|adventure/, 'Plot-driven'],
+    [/twist|surpris|unpredict/, 'Twisty'], [/funny|humou?r|laugh|witty|light/, 'Funny'],
+    [/dark|moody|atmosph|eerie|gothic/, 'Atmospheric'], [/idea|philosoph|think|question/, 'Big ideas'],
+    [/cry|emotion|moving|heart/, 'Emotional'], [/magic|dragon|myth|fantasy/, 'Fantasy'],
+    [/space|future|robot|sci.?fi|alien/, 'Sci-fi'], [/murder|detective|mystery|whodunit|crime/, 'Mystery'],
+    [/thriller|suspense/, 'Thriller'], [/love|romance|romantic/, 'Romance'], [/history|historical|war|period/, 'Historical fiction'],
+    [/true|real|nonfiction|non-fiction|science/, 'Nonfiction'], [/memoir|life story/, 'Memoir'], [/scary|horror|creepy|ghost/, 'Horror'],
+    [/classic/, 'Classics'], [/literary|prose|writing/, 'Literary fiction'], [/discuss|debate|deep/, 'Deep-dive discussions'],
+    [/social|casual|chill|relaxed|wine/, 'Relaxed, social chats']
+  ];
+
+  // day: 0 = Sunday
+  const CLUBS = [
+    { id: 'slowburn', name: 'The Slow Burn Society', blurb: 'Quiet novels, long conversations.', tags: ['Literary fiction', 'Slow burn', 'Character-driven', 'Emotional', 'Deep-dive discussions'], book: ['Small Things Like These', 'Claire Keegan'], day: 2, time: [19, 30], members: 24 },
+    { id: 'clue', name: 'Midnight Clue Club', blurb: 'Whodunits, theories and snacks.', tags: ['Mystery', 'Thriller', 'Page-turner', 'Twisty', 'Plot-driven', 'Relaxed, social chats'], book: ['The Maid', 'Nita Prose'], day: 4, time: [20, 0], members: 41 },
+    { id: 'starfarers', name: 'Starfarers', blurb: 'Science fiction for people who like to argue about the future.', tags: ['Sci-fi', 'Big ideas', 'Medium pace', 'Deep-dive discussions'], book: ['A Psalm for the Wild-Built', 'Becky Chambers'], day: 3, time: [19, 0], members: 33 },
+    { id: 'dragons', name: 'Dragons & Tea', blurb: 'Cosy fantasy and a warm drink.', tags: ['Fantasy', 'Atmospheric', 'Character-driven', 'Medium pace', 'Relaxed, social chats'], book: ['Legends & Lattes', 'Travis Baldree'], day: 0, time: [16, 0], members: 52 },
+    { id: 'pastlives', name: 'Past Lives Book Circle', blurb: 'Big historical novels, one era at a time.', tags: ['Historical fiction', 'Emotional', 'Character-driven', 'Slow burn', 'Deep-dive discussions'], book: ['The Covenant of Water', 'Abraham Verghese'], day: 1, time: [19, 0], members: 19 },
+    { id: 'true', name: 'True Stories', blurb: 'Memoir and nonfiction that changes how you see things.', tags: ['Nonfiction', 'Memoir', 'Big ideas', 'Emotional', 'Deep-dive discussions'], book: ['Crying in H Mart', 'Michelle Zauner'], day: 2, time: [18, 30], members: 27 },
+    { id: 'hearteyes', name: 'Heart Eyes', blurb: 'Romance, banter and zero guilt.', tags: ['Romance', 'Funny', 'Page-turner', 'Emotional', 'Relaxed, social chats'], book: ['Book Lovers', 'Emily Henry'], day: 5, time: [19, 0], members: 64 },
+    { id: 'creepy', name: 'The Creepy Corner', blurb: 'Horror best read with the lights on.', tags: ['Horror', 'Atmospheric', 'Twisty', 'Medium pace', 'Relaxed, social chats'], book: ['The Only Good Indians', 'Stephen Graham Jones'], day: 5, time: [21, 0], members: 22 },
+    { id: 'oldsouls', name: 'Old Souls', blurb: 'The classics, slowly and properly.', tags: ['Classics', 'Literary fiction', 'Slow burn', 'Big ideas', 'Deep-dive discussions'], book: ['Middlemarch', 'George Eliot'], day: 6, time: [10, 0], members: 17 },
+    { id: 'weird', name: 'Weird & Wonderful', blurb: 'Genre-bending books that are hard to describe.', tags: ['Speculative', 'Literary fiction', 'Fantasy', 'Big ideas', 'Twisty', 'Deep-dive discussions'], book: ['The Ministry of Time', 'Kaliane Bradley'], day: 4, time: [19, 0], members: 30 }
+  ];
+  const CLUB_BY_ID = Object.fromEntries(CLUBS.map(c => [c.id, c]));
+  const STEPS = ['Welcome', 'Account', 'Your taste', 'Your club'];
+  const WEIGHT = { genre: 3, style: 2, pace: 1, discussion: 1 };
+
+  /* ---------------------------------------------------------------
+     State
+     --------------------------------------------------------------- */
+  const STORE_KEY = 'margins-signup-v1';
+  const METRICS_KEY = 'margins-metrics-v1';
+  const emptySlot = () => ({ text: '', id: null });
+  const freshState = () => ({
+    step: 0,
+    name: '', email: '', accountPhase: 'form', viaGoogle: false,
+    loved: [emptySlot(), emptySlot(), emptySlot()], disliked: emptySlot(), vibe: '',
+    tastePhase: 'input', chips: [], avoid: null, fallback: false,
+    rejected: [], surpriseId: null, seen: [], chosen: null, meetingISO: null,
+    tracked: []
+  });
+
+  let state = freshState();
+  let resumed = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      state = Object.assign(freshState(), saved);
+      if (state.tastePhase === 'loading') state.tastePhase = 'input';
+      resumed = state.step > 0 && state.step < 4;
+    }
+  } catch (e) { /* ignore broken storage */ }
+
+  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} };
+
+  /* Metrics (aggregated across sessions, local only) */
+  const metricDefaults = { started: 0, reachedAccount: 0, reachedTaste: 0, profileBuilt: 0, reachedMatch: 0, cardsShown: 0, notForMe: 0, surprise: 0, chipsRemoved: 0, chipsAdded: 0, joined: 0 };
+  let metrics = Object.assign({}, metricDefaults);
+  try { metrics = Object.assign(metrics, JSON.parse(localStorage.getItem(METRICS_KEY) || '{}')); } catch (e) {}
+  const DEMO = new URLSearchParams(location.search).has('demo');
+
+  function track(key, { once = false, n = 1 } = {}) {
+    if (once) {
+      if (state.tracked.includes(key)) return;
+      state.tracked.push(key);
+    }
+    metrics[key] = (metrics[key] || 0) + n;
+    try { localStorage.setItem(METRICS_KEY, JSON.stringify(metrics)); } catch (e) {}
+    renderMetrics();
+  }
+
+  /* ---------------------------------------------------------------
+     Helpers
+     --------------------------------------------------------------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = $('#app');
+  const live = $('#live');
+  function announce(msg) { live.textContent = ''; setTimeout(() => { live.textContent = msg; }, 60); }
+  const firstName = () => (state.name.trim().split(/\s+/)[0] || 'reader');
+  function listJoin(items) {
+    if (items.length <= 1) return items.join('');
+    if (items.length === 2) return items.join(' and ');
+    return items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+  }
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Page grid: main text column with an optional margin note beside it */
+  const row = (main, note = '', cls = '') =>
+    `<div class="row ${cls}"><div class="col">${main}</div>${note ? `<div class="mnote">${note}</div>` : '<div></div>'}</div>`;
+
+  /* The shelf: the user's picks as cloth-bound spines */
+  const SPINE_COLORS = ['#7B2D26', '#2E5A4C', '#27406E', '#7E5F1A', '#5B3A58', '#2F6670', '#47474A'];
+  function hashStr(s) { let h = 2166136261; for (const ch of s.toLowerCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  const shelfSeen = new Set();
+  function spineHTML(title, { i = 0, flat = false, yours = false, animate = false } = {}) {
+    const h = hashStr(title);
+    const style = `--c:${SPINE_COLORS[h % SPINE_COLORS.length]};--w:${38 + ((h >>> 4) % 18)}px;--h:${150 + ((h >>> 9) % 38)}px;--i:${i}`;
+    const isNew = animate && !shelfSeen.has(title);
+    return `<div class="spine${flat ? ' flat' : ''}${yours ? ' yours' : ''}${isNew ? ' arrive' : ''}" style="${style}"><span>${esc(title)}</span></div>`;
+  }
+  // Untitled books that fill out a shelf, so the empty slots read as gaps waiting for your picks
+  const ghosts = (n, lean = false) => Array.from({ length: n }, (_, k) => {
+    const h = hashStr('ghost' + n + k);
+    const tone = ['', ' t2', ' t3'][h % 3];
+    return `<div class="spine ghost${tone}${lean && k === n - 1 ? ' lean' : ''}" style="--w:${30 + (h % 22)}px;--h:${132 + ((h >>> 5) % 56)}px"></div>`;
+  }).join('');
+  function shelfHTML({ size = '', reading = false, extra = null, animate = false, caption = '', fill = false } = {}) {
+    const loved = state.loved.map(s => s.text.trim());
+    const dis = state.disliked.text.trim();
+    let html = loved.map((t, i) => t ? spineHTML(t, { i, animate }) : '<div class="slot"></div>').join('');
+    if (fill) html = ghosts(4) + html + ghosts(5, true);
+    if (extra) html += spineHTML(extra, { i: 3, yours: true, animate });
+    if (dis) html += spineHTML(dis, { flat: true, animate });
+    const named = loved.filter(Boolean);
+    const label = named.length
+      ? `Your shelf: ${listJoin(named)}${extra ? `, and ${extra}` : ''}.${dis ? ` Set aside: ${dis}.` : ''}`
+      : 'An empty shelf with room for three books.';
+    [...loved, extra, dis].filter(Boolean).forEach(t => shelfSeen.add(t));
+    return `<figure class="shelf ${size}${reading ? ' reading' : ''}${fill ? ' filled' : ''}"><div class="shelf-books" role="img" aria-label="${esc(label)}">${html}</div>${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+  }
+
+  /* ---------------------------------------------------------------
+     Simulated AI: matchEngine
+     --------------------------------------------------------------- */
+  const matchEngine = {
+    buildProfile(loved, disliked, vibe) {
+      const known = loved.filter(s => s.id !== null).map(s => BOOKS[s.id]);
+      const dis = disliked.id !== null ? BOOKS[disliked.id] : null;
+      const tally = new Map();
+      const add = (label, w, src) => {
+        const e = tally.get(label) || { label, type: TYPE_OF[label], score: 0, sources: [] };
+        e.score += w;
+        if (src && w > 0 && !e.sources.includes(src)) e.sources.push(src);
+        tally.set(label, e);
+      };
+      known.forEach(b => {
+        b.g.forEach(g => add(g, 2, b.t));
+        b.s.forEach(s => add(s, 1, b.t));
+        add(b.p, 1, b.t);
+      });
+      if (dis) {
+        dis.g.forEach(g => add(g, -1.5));
+        dis.s.forEach(s => add(s, -1));
+        add(dis.p, -.5);
+      }
+      const v = (vibe || '').toLowerCase();
+      if (v.trim()) VIBE_WORDS.forEach(([re, label]) => { if (re.test(v)) add(label, 1.5, 'your note'); });
+
+      const byType = type => Array.from(tally.values()).filter(e => e.type === type && e.score > 0).sort((a, b) => b.score - a.score);
+      const chips = [
+        ...byType('genre').slice(0, 3),
+        ...byType('pace').slice(0, 1),
+        ...byType('style').filter(e => e.score >= 1).slice(0, 3)
+      ];
+
+      // Discussion style, inferred from the mix
+      const sc = l => (tally.get(l) || { score: 0 }).score;
+      const deep = sc('Big ideas') + sc('Character-driven') + sc('Emotional') + sc('Slow burn') + sc('Deep-dive discussions') * 2;
+      const casual = sc('Funny') + sc('Plot-driven') + sc('Page-turner') + sc('Twisty') * .5 + sc('Relaxed, social chats') * 2;
+      if (deep > 0 || casual > 0) {
+        chips.push({ label: deep >= casual ? 'Deep-dive discussions' : 'Relaxed, social chats', type: 'discussion', sources: ['__mix'] });
+      }
+
+      let fallback = false;
+      if (known.length === 0) {
+        fallback = true;
+        const defaults = ['Literary fiction', 'Medium pace', 'Character-driven', 'Relaxed, social chats'];
+        defaults.forEach(l => {
+          const t = TYPE_OF[l];
+          const single = t === 'pace' || t === 'discussion';
+          if (!chips.some(c => c.label === l || (single && c.type === t))) chips.push({ label: l, type: t, sources: ['__default'] });
+        });
+      }
+
+      let avoid = null;
+      if (dis) {
+        const g = dis.g.find(x => !chips.some(c => c.label === x));
+        if (g) avoid = { label: g, book: dis.t };
+      }
+      return {
+        chips: chips.map(c => ({ label: c.label, type: c.type, sources: c.sources.slice(0, 3) })),
+        avoid, fallback
+      };
+    },
+
+    scoreClubs(chips, rejected) {
+      const chipMap = new Map(chips.map(c => [c.label, c]));
+      const rejTags = {};
+      rejected.forEach(id => CLUB_BY_ID[id].tags.forEach(t => { rejTags[t] = (rejTags[t] || 0) + 1; }));
+      return CLUBS
+        .filter(c => !rejected.includes(c.id))
+        .map(c => {
+          let score = 0;
+          c.tags.forEach(t => {
+            const chip = chipMap.get(t);
+            if (chip) score += WEIGHT[chip.type];
+            score -= .6 * (rejTags[t] || 0);
+          });
+          return { club: c, score };
+        })
+        .sort((a, b) => b.score - a.score || b.club.members - a.club.members);
+    },
+
+    // usedBooks: books already cited on earlier cards, so each reason points at something different
+    reasonFor(club, chips, usedBooks = new Set()) {
+      const shared = chips
+        .filter(c => club.tags.includes(c.label))
+        .sort((a, b) => WEIGHT[b.type] - WEIGHT[a.type] || realSources(b).length - realSources(a).length);
+      if (!shared.length) return `A change of pace: this group reads ${PHRASE[club.tags[0]]}.`;
+      const top = shared[0];
+      if (top.sources.includes('__added')) return `You asked for ${PHRASE[top.label]}, and that's what this group reads.`;
+      const withBooks = shared.filter(c => c.type !== 'discussion' && realSources(c).some(s => s !== 'your note'));
+      let best = null, src = null;
+      for (const c of withBooks) {
+        const fresh = realSources(c).find(s => s !== 'your note' && !usedBooks.has(s));
+        if (fresh) { best = c; src = fresh; break; }
+      }
+      if (!best) {
+        best = withBooks[0] || shared.find(c => realSources(c).length) || top;
+        src = realSources(best)[0];
+      }
+      if (src && src !== 'your note') usedBooks.add(src);
+      const verb = best.type === 'discussion' ? 'is all about' : 'reads';
+      if (src === 'your note') return `You said what you enjoy, and this group ${verb} ${PHRASE[best.label]}.`;
+      if (src) return `Because you loved <em>${esc(src)}</em>, this group ${verb} ${PHRASE[best.label]}.`;
+      return `This group ${verb} ${PHRASE[best.label]}, which fits your profile.`;
+    }
+  };
+  const realSources = c => c.sources.filter(s => !s.startsWith('__'));
+
+  // Returns HTML: book titles are wrapped in <em> (set upright inside the italic margin notes)
+  function chipWhy(c) {
+    if (c.sources.includes('__added')) return 'you added this.';
+    if (c.sources.includes('__default')) return 'a starting point. Edit freely.';
+    if (c.sources.includes('__mix')) return 'based on the overall mix of your picks.';
+    const books = c.sources.filter(s => s !== 'your note').map(b => `<em>${esc(b)}</em>`);
+    const parts = [];
+    if (books.length) parts.push('from ' + listJoin(books));
+    if (c.sources.includes('your note')) parts.push(books.length ? 'your note' : 'from your note');
+    return parts.join(', and ') + '.';
+  }
+
+  function summarySentence(chips) {
+    const g = chips.filter(c => c.type === 'genre').map(c => PHRASE[c.label]);
+    const s = chips.filter(c => c.type === 'style').map(c => STYLE_ADJ[c.label]);
+    const p = chips.find(c => c.type === 'pace');
+    const d = chips.find(c => c.type === 'discussion');
+    if (!g.length && !s.length && !p) return 'Add a few chips so we know what to look for.';
+    let out = g.length ? `Mostly ${listJoin(g.slice(0, 3))}` : 'Books';
+    if (s.length) out += `, with a taste for ${listJoin(s)} stories`;
+    if (p) out += ` at ${PACE_ADJ[p.label]}`;
+    out += '.';
+    if (d) out += d.label === 'Deep-dive discussions' ? ' You like a proper discussion.' : ' You like the social side.';
+    return out.charAt(0).toUpperCase() + out.slice(1);
+  }
+
+  /* ---------------------------------------------------------------
+     Rendering
+     --------------------------------------------------------------- */
+  let lastStep = null;
+
+  function go(step) {
+    if (step !== state.step) resumed = false; // the "welcome back" banner only greets the step you returned to
+    state.step = step;
+    if (step === 1) track('reachedAccount', { once: true });
+    if (step === 2) track('reachedTaste', { once: true });
+    if (step === 3) track('reachedMatch', { once: true });
+    save();
+    render();
+  }
+
+  function render() {
+    renderProgress();
+    renderBanner();
+    const views = [viewWelcome, viewAccount, viewTaste, viewMatch, viewDone];
+    views[state.step]();
+    if (lastStep !== null && lastStep !== state.step) {
+      const h = $('h1', app);
+      if (h) h.focus();
+      window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+    lastStep = state.step;
+  }
+
+  function renderProgress() {
+    $('#progress').innerHTML = STEPS.map((label, i) => {
+      const cls = i < state.step ? 'done' : i === state.step ? 'current' : '';
+      const status = i < state.step ? ', completed' : '';
+      return `<li class="${cls}" ${i === state.step ? 'aria-current="step"' : ''}><span class="bar" aria-hidden="true"></span><span>${i + 1}. ${label}<span class="sr-only">${status}</span></span></li>`;
+    }).join('');
+  }
+
+  function renderBanner() {
+    const slot = $('#banner-slot');
+    if (!resumed || state.step === 0 || state.step === 4) { slot.innerHTML = ''; return; }
+    slot.innerHTML = `<div class="banner" role="status">
+      <span>Welcome back${state.name ? ', ' + esc(firstName()) : ''}. You're on step ${state.step + 1} of 4, right where you left off.</span>
+      <span class="actions"><button class="link-btn muted-link" id="banner-restart">Start over</button><button class="btn btn-secondary btn-small" id="banner-close">Continue</button></span>
+    </div>`;
+    $('#banner-restart').onclick = restart;
+    $('#banner-close').onclick = () => { resumed = false; renderBanner(); };
+  }
+
+  function restart() {
+    state = freshState();
+    resumed = false;
+    save();
+    lastStep = -1;
+    render();
+  }
+
+  const backBtn = (to, label = 'Back') => `<button class="link-btn muted-link back" data-back="${to}">${label}</button>`;
+  function bindBack() { $$('[data-back]', app).forEach(b => { b.onclick = () => go(Number(b.dataset.back)); }); }
+
+  /* Step 1: Welcome */
+  function viewWelcome() {
+    app.innerHTML =
+      row(`<h1 tabindex="-1" class="display">Tell us three books you love.</h1>
+           <p class="lede">We'll match you with a book club that reads the way you do.</p>`) +
+      row(shelfHTML({ fill: true }), 'Three gaps, one for each book you love. The one you didn’t enjoy gets set aside.') +
+      row(`<button class="btn btn-primary" id="start">Find your book club</button>`,
+          'About two minutes. We ask for your name and email, then your books.');
+    $('#start').onclick = () => { track('started', { once: true }); go(1); };
+  }
+
+  /* Step 2: Account */
+  function viewAccount() {
+    if (state.accountPhase === 'code') return viewCode();
+    app.innerHTML = row(`
+        ${backBtn(0)}
+        <h1 tabindex="-1">Create your account</h1>
+        <p class="lede">Just your name and email for now.</p>`,
+        'Your books come next. Everything else can wait until you’ve found a club.') + row(`
+        <button class="btn google-btn" id="google" type="button">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+        <p class="or">Or use your email:</p>
+        <form id="acct" class="col" novalidate>
+          <div class="field">
+            <label for="name">Your name</label>
+            <input id="name" type="text" autocomplete="name" value="${esc(state.name)}" aria-describedby="name-err">
+            <p class="error" id="name-err" hidden></p>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" inputmode="email" value="${esc(state.email)}" aria-describedby="email-hint email-err">
+            <p class="hint" id="email-hint">We'll send your sign-in code here.</p>
+            <p class="error" id="email-err" hidden></p>
+          </div>
+          <button class="btn btn-primary" type="submit">Send me a code</button>
+        </form>`, 'No password to make or forget. We email you a 6-digit code instead.');
+    bindBack();
+    $('#google').onclick = () => {
+      state.name = 'Alex Morgan'; state.email = 'alex@example.com'; state.viaGoogle = true;
+      announce('Signed in with Google as Alex Morgan.');
+      go(2);
+    };
+    const name = $('#name'), email = $('#email');
+    name.oninput = () => { state.name = name.value; save(); clearErr(name); };
+    email.oninput = () => { state.email = email.value; save(); clearErr(email); };
+    $('#acct').onsubmit = e => {
+      e.preventDefault();
+      let firstBad = null;
+      if (!name.value.trim()) { setErr(name, 'Add your name so your club knows what to call you.'); firstBad = firstBad || name; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) { setErr(email, 'That email doesn’t look right. Check for a missing @ or dot.'); firstBad = firstBad || email; }
+      if (firstBad) { firstBad.focus(); return; }
+      state.name = name.value.trim(); state.email = email.value.trim(); state.accountPhase = 'code';
+      save(); viewCode(); $('h1', app).focus();
+    };
+  }
+  function setErr(input, msg) { input.setAttribute('aria-invalid', 'true'); const p = $('#' + input.id + '-err'); p.textContent = msg; p.hidden = false; }
+  function clearErr(input) { input.removeAttribute('aria-invalid'); const p = $('#' + input.id + '-err'); if (p) p.hidden = true; }
+
+  function viewCode() {
+    app.innerHTML = row(`
+        <button class="link-btn muted-link back" id="code-back">Use a different email</button>
+        <h1 tabindex="-1">Check your email</h1>
+        <p class="lede">We sent a 6-digit code to ${esc(state.email)}.</p>`) + row(`
+        <form id="code-form" class="col" novalidate>
+          <div class="field">
+            <label for="code">6-digit code</label>
+            <input id="code" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-describedby="code-hint code-err">
+            <p class="hint" id="code-hint">It continues by itself once all 6 digits are in.</p>
+            <p class="error" id="code-err" hidden></p>
+          </div>
+          <button class="btn btn-primary" type="submit">Continue</button>
+        </form>
+        <p class="small muted">Didn't get it? <button class="link-btn" id="resend" type="button">Send it again</button></p>`,
+        'This is a prototype, so any 6 digits will work.');
+    const code = $('#code');
+    code.oninput = () => {
+      code.value = code.value.replace(/\D/g, '').slice(0, 6);
+      clearErr(code);
+      if (code.value.length === 6) submitCode();
+    };
+    function submitCode() {
+      if (code.value.length !== 6) { setErr(code, 'Enter all 6 digits.'); code.focus(); return; }
+      state.accountPhase = 'form';
+      announce(`Signed in as ${state.email}.`);
+      go(2);
+    }
+    $('#code-form').onsubmit = e => { e.preventDefault(); submitCode(); };
+    $('#code-back').onclick = () => { state.accountPhase = 'form'; save(); viewAccount(); $('h1', app).focus(); };
+    $('#resend').onclick = e => { e.target.textContent = 'Sent. Check your inbox.'; e.target.disabled = true; announce('Code sent again.'); };
+    code.focus();
+  }
+
+  /* Step 3: Taste */
+  const SLOT_KEYS = ['l0', 'l1', 'l2', 'd'];
+  const getSlot = key => key === 'd' ? state.disliked : state.loved[Number(key[1])];
+  const setSlot = (key, val) => { if (key === 'd') state.disliked = val; else state.loved[Number(key[1])] = val; };
+
+  function viewTaste() {
+    if (state.tastePhase === 'profile' && state.chips.length === 0 && !state.fallback) state.tastePhase = 'input';
+    if (state.tastePhase === 'profile') return viewProfile();
+    if (state.tastePhase === 'loading') return viewLoading();
+    const combo = (key, label) => {
+      const slot = getSlot(key);
+      return `<div class="field combo" data-key="${key}">
+        <label for="in-${key}" id="lbl-${key}">${label}</label>
+        <div class="combo-wrap">
+          <input id="in-${key}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb-${key}"
+            aria-describedby="hint-${key}" autocomplete="off" spellcheck="false" placeholder="Search by title or author" value="${esc(slot.text)}">
+          <ul id="lb-${key}" role="listbox" class="listbox" aria-labelledby="lbl-${key}" hidden></ul>
+        </div>
+        <p class="hint" id="hint-${key}"></p>
+      </div>`;
+    };
+    app.innerHTML =
+      row(`${backBtn(1)}
+        <h1 tabindex="-1">What do you love to read?</h1>
+        <p class="lede">Pick three books you loved and one you didn’t.</p>`) +
+      row(`<div id="shelf-slot">${shelfHTML({ size: 'small' })}</div>`,
+        'We use your picks only to suggest clubs. They aren’t shared with anyone.') +
+      `<form id="taste" novalidate>` +
+      row(`<fieldset class="col">
+            <legend>Books you loved</legend>
+            ${combo('l0', 'First book')}
+            ${combo('l1', 'Second book')}
+            ${combo('l2', 'Third book')}
+          </fieldset>`,
+        'Search by title or author. If we don’t list a book, type it anyway. It still counts.') +
+      row(combo('d', 'One you didn’t enjoy <span class="optional">(optional)</span>'),
+        'It tells us what to steer away from.') +
+      row(`<div class="field">
+            <label for="vibe">What do you enjoy in a book? <span class="optional">(optional)</span></label>
+            <input id="vibe" type="text" maxlength="160" value="${esc(state.vibe)}" placeholder="Slow, character-driven stories with a twist">
+          </div>`,
+        'One sentence is plenty. We read it alongside your books.') +
+      row(`<p class="error" id="taste-err" role="alert" hidden></p>
+          <button class="btn btn-primary" type="submit">Build my reader profile</button>`) +
+      `</form>`;
+    bindBack();
+    SLOT_KEYS.forEach(setupCombo);
+    const vibe = $('#vibe');
+    vibe.oninput = () => { state.vibe = vibe.value; save(); };
+    $('#taste').onsubmit = e => {
+      e.preventDefault();
+      // Accept anything typed but not chosen as a custom title (never block on search)
+      SLOT_KEYS.forEach(k => { const s = getSlot(k); s.text = s.text.trim(); });
+      const missing = state.loved.findIndex(s => !s.text);
+      const err = $('#taste-err');
+      if (missing !== -1) {
+        const filled = state.loved.filter(s => s.text).length;
+        err.textContent = `Add ${3 - filled} more book${3 - filled === 1 ? '' : 's'} you love. Any title works, even ones we don't list.`;
+        err.hidden = false;
+        $('#in-l' + missing).focus();
+        return;
+      }
+      err.hidden = true;
+      save();
+      startLoading();
+    };
+  }
+
+  function updateShelf() {
+    const slot = $('#shelf-slot');
+    if (slot) slot.innerHTML = shelfHTML({ size: 'small', animate: true });
+  }
+
+  function setupCombo(key) {
+    const input = $('#in-' + key);
+    const lb = $('#lb-' + key);
+    const hint = $('#hint-' + key);
+    let options = [];
+    let active = -1;
+
+    const updateHint = () => {
+      const s = getSlot(key);
+      if (s.id !== null) { hint.textContent = `✓ ${BOOKS[s.id].t} by ${BOOKS[s.id].a}`; hint.className = 'hint ok'; }
+      else if (s.text.trim()) { hint.textContent = "Not in our list. We'll use the title as you typed it."; hint.className = 'hint'; }
+      else { hint.textContent = ''; hint.className = 'hint'; }
+    };
+    const usedIds = () => SLOT_KEYS.filter(k => k !== key).map(k => getSlot(k).id).filter(id => id !== null);
+
+    const close = () => { lb.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); active = -1; };
+    const setActive = i => {
+      active = i;
+      $$('li', lb).forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
+      if (i >= 0) {
+        const li = $('#opt-' + key + '-' + i);
+        input.setAttribute('aria-activedescendant', li.id);
+        li.scrollIntoView({ block: 'nearest' });
+      } else input.removeAttribute('aria-activedescendant');
+    };
+    const open = () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) { close(); return; }
+      const used = usedIds();
+      const hits = BOOKS.map((b, id) => ({ b, id }))
+        .filter(({ b, id }) => !used.includes(id) && (b.t.toLowerCase().includes(q) || b.a.toLowerCase().includes(q)))
+        .sort((x, y) => (y.b.t.toLowerCase().startsWith(q) - x.b.t.toLowerCase().startsWith(q)) || x.b.t.localeCompare(y.b.t))
+        .slice(0, 6);
+      options = hits.map(h => ({ kind: 'book', id: h.id }));
+      const exact = hits.some(h => h.b.t.toLowerCase() === q);
+      if (!exact) options.push({ kind: 'custom', text: input.value.trim() });
+      lb.innerHTML = options.map((o, i) => o.kind === 'book'
+        ? `<li role="option" id="opt-${key}-${i}" aria-selected="false" data-i="${i}"><span class="t">${esc(BOOKS[o.id].t)}</span><span class="a">${esc(BOOKS[o.id].a)}</span></li>`
+        : `<li role="option" id="opt-${key}-${i}" aria-selected="false" data-i="${i}" class="custom"><span class="t">Use “${esc(o.text)}”</span><span class="a">${hits.length ? 'Not what you meant? Add it as typed' : 'Not in our list yet. Add it as typed'}</span></li>`
+      ).join('');
+      lb.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      setActive(-1);
+    };
+    const choose = i => {
+      const o = options[i];
+      if (!o) return;
+      if (o.kind === 'book') setSlot(key, { text: BOOKS[o.id].t, id: o.id });
+      else setSlot(key, { text: o.text, id: null });
+      input.value = getSlot(key).text;
+      close();
+      updateHint();
+      save();
+      updateShelf();
+    };
+
+    input.addEventListener('input', () => {
+      setSlot(key, { text: input.value, id: null });
+      save();
+      updateHint();
+      open();
+      if (key !== 'd' && input.value.trim()) $('#taste-err').hidden = true;
+    });
+    input.addEventListener('focus', () => { if (getSlot(key).id === null && input.value.trim()) open(); });
+    input.addEventListener('keydown', e => {
+      const isOpen = !lb.hidden;
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (!isOpen) open(); else setActive(Math.min(active + 1, options.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (isOpen) setActive(Math.max(active - 1, 0)); }
+      else if (e.key === 'Enter') { if (isOpen) { e.preventDefault(); if (active >= 0) choose(active); else close(); } }
+      else if (e.key === 'Escape') { if (isOpen) { e.preventDefault(); close(); } }
+      else if (e.key === 'Tab') close();
+    });
+    // Leaving a field with typed text keeps it as a custom title, so it goes on the shelf too
+    input.addEventListener('blur', () => setTimeout(() => { close(); updateShelf(); }, 120));
+    lb.addEventListener('mousedown', e => {
+      const li = e.target.closest('li[data-i]');
+      if (!li) return;
+      e.preventDefault();
+      choose(Number(li.dataset.i));
+    });
+    updateHint();
+  }
+
+  /* Loading */
+  const LOAD_STEPS = ['Reading your picks…', 'Finding what they have in common…', 'Writing your reader profile…'];
+  let loadTimers = [];
+  function startLoading() {
+    state.tastePhase = 'loading';
+    save();
+    viewLoading();
+    const titles = state.loved.map(s => s.text);
+    announce(`Reading your picks: ${listJoin(titles)}.`);
+    loadTimers.forEach(clearTimeout);
+    loadTimers = [
+      setTimeout(() => setLoadStep(1), 900),
+      setTimeout(() => setLoadStep(2), 1800),
+      setTimeout(finishLoading, 2700)
+    ];
+  }
+  function viewLoading(idx = 0) {
+    app.innerHTML =
+      row(`<h1 tabindex="-1" id="load-msg" aria-busy="true">${LOAD_STEPS[idx]}</h1>`) +
+      row(shelfHTML({ reading: true }),
+        `<ol class="loading-steps" id="load-steps">${LOAD_STEPS.map((s, i) => `<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}">${s.replace('…', '')}</li>`).join('')}</ol>`);
+  }
+  function setLoadStep(idx) {
+    const msg = $('#load-msg');
+    if (!msg) return;
+    msg.textContent = LOAD_STEPS[idx];
+    $$('#load-steps li').forEach((li, i) => { li.className = i < idx ? 'done' : i === idx ? 'now' : ''; });
+  }
+  function finishLoading() {
+    const result = matchEngine.buildProfile(state.loved, state.disliked, state.vibe);
+    state.chips = result.chips;
+    state.avoid = result.avoid;
+    state.fallback = result.fallback;
+    state.tastePhase = 'profile';
+    state.rejected = []; state.surpriseId = null; state.seen = [];
+    track('profileBuilt');
+    save();
+    viewProfile({ fresh: true });
+    $('h1', app).focus();
+    announce('Your reader profile is ready. ' + summarySentence(state.chips) + ' You can remove or add chips.');
+  }
+
+  /* Profile */
+  let addOpen = false;
+  let enteringChip = null;
+  function viewProfile({ fresh = false } = {}) {
+    const groups = ['genre', 'pace', 'style', 'discussion'];
+    // Each chip is a highlighted phrase; why it's there is written in the margin beside it
+    let idx = 0;
+    const chipHTML = (c, i) => `<li class="chip${(fresh || enteringChip === c.label) ? ' entering' : ''}">
+        <span class="hl" style="${fresh ? `animation-delay:${i * 90}ms` : ''}">${esc(c.label)}</span>
+        <button type="button" data-remove="${esc(c.label)}" aria-label="Remove ${esc(c.label)}" aria-describedby="why-${i}">×</button>
+      </li>`;
+    const groupRows = groups.map(g => {
+      const cs = state.chips.filter(c => c.type === g);
+      if (!cs.length) return '';
+      const start = idx;
+      const chips = cs.map(c => chipHTML(c, idx++)).join('');
+      const notes = cs.map((c, j) => `<p id="why-${start + j}"><span class="why-label">${esc(c.label)}:</span> ${chipWhy(c)}</p>`).join('');
+      return row(`<h2 class="group-h">${GROUP_LABEL[g]}</h2><ul class="chips">${chips}</ul>`, notes, 'tight');
+    }).join('');
+
+    const suggestHTML = addOpen ? `<div class="suggest" id="suggest">${groups.map(g => {
+        const missing = VOCAB[g].filter(l => !state.chips.some(c => c.label === l));
+        if (!missing.length) return '';
+        const single = g === 'pace' || g === 'discussion';
+        return `<p class="group-h">${GROUP_LABEL[g]}${single ? ' <span class="optional">(replaces the current one)</span>' : ''}</p><ul class="chips">${missing.map(l => `<li><button type="button" data-add="${esc(l)}">+ ${esc(l)}</button></li>`).join('')}</ul>`;
+      }).join('')}</div>` : '';
+
+    app.innerHTML =
+      row(`<button class="link-btn muted-link back" id="edit-books">Change my books</button>
+        <h1 tabindex="-1">Here's what we noticed</h1>
+        ${state.fallback ? `<p class="note-box">We couldn't find these titles in our list, so here's a starting point. Edit it freely.</p>` : ''}`) +
+      row(`<p class="summary" id="summary">${esc(summarySentence(state.chips))}</p>`,
+        state.avoid ? `Set aside: <em>${esc(state.avoid.book)}</em>. We'll steer away from ${esc(PHRASE[state.avoid.label])}.` : '', 'close') +
+      (groupRows || row('<p class="muted">Nothing left. Add a few things so we can find your club.</p>')) +
+      row(`<button class="link-btn" id="add-toggle" type="button" aria-expanded="${addOpen}" aria-controls="suggest">${addOpen ? 'Done adding' : 'Add something we missed'}</button>
+        ${suggestHTML}`) +
+      row(`<button class="btn btn-primary" id="to-match" ${state.chips.length ? '' : 'disabled'}>Find my club</button>`,
+        'Remove anything that isn’t you. Your matches use whatever is left.');
+    enteringChip = null;
+
+    $('#edit-books').onclick = () => { state.tastePhase = 'input'; save(); viewTaste(); $('h1', app).focus(); };
+    $$('[data-remove]', app).forEach(b => {
+      b.onclick = () => {
+        const label = b.dataset.remove;
+        const pos = $$('[data-remove]', app).indexOf(b);
+        state.chips = state.chips.filter(c => c.label !== label);
+        state.rejected = []; state.surpriseId = null;
+        track('chipsRemoved');
+        save();
+        viewProfile();
+        const btns = $$('[data-remove]', app);
+        (btns[Math.min(pos, btns.length - 1)] || $('#add-toggle')).focus();
+        announce(`Removed ${label}.`);
+      };
+    });
+    $('#add-toggle').onclick = () => { addOpen = !addOpen; viewProfile(); $('#add-toggle').focus(); };
+    $$('[data-add]', app).forEach(b => {
+      b.onclick = () => {
+        const label = b.dataset.add;
+        const type = TYPE_OF[label];
+        if (type === 'pace' || type === 'discussion') state.chips = state.chips.filter(c => c.type !== type);
+        state.chips.push({ label, type, sources: ['__added'] });
+        state.rejected = []; state.surpriseId = null;
+        enteringChip = label;
+        track('chipsAdded');
+        save();
+        viewProfile();
+        $('#add-toggle').focus();
+        announce(`Added ${label}.`);
+      };
+    });
+    $('#to-match').onclick = () => { addOpen = false; go(3); };
+  }
+
+  /* Step 4: Match */
+  let leavingId = null;
+  function currentMatches() {
+    const ranked = matchEngine.scoreClubs(state.chips, state.rejected);
+    const top = ranked.filter(r => r.score > 0 && r.club.id !== state.surpriseId).slice(0, 3);
+    return { ranked, top };
+  }
+  function viewMatch() {
+    const { ranked, top } = currentMatches();
+    const surprise = state.surpriseId && !state.rejected.includes(state.surpriseId) ? CLUB_BY_ID[state.surpriseId] : null;
+    const shownIds = [surprise && surprise.id, ...top.map(t => t.club.id)].filter(Boolean);
+    const newIds = shownIds.filter(id => !state.seen.includes(id));
+    if (newIds.length) { state.seen.push(...newIds); track('cardsShown', { n: newIds.length }); save(); }
+    const surpriseCandidates = ranked.filter(r => !shownIds.includes(r.club.id));
+
+    const tagList = club => `<ul class="tags" aria-label="Club tags">${club.tags.map(t => {
+      const m = state.chips.some(c => c.label === t);
+      return `<li class="${m ? 'match' : ''}">${esc(t)}${m ? '<span class="sr-only"> (matches you)</span>' : ''}</li>`;
+    }).join('')}</ul>`;
+    const card = (club, kind, i, usedBooks) => {
+      const meet = new Date(nextMeeting(club));
+      const isNew = newIds.includes(club.id) && state.seen.length > newIds.length;
+      return `<li class="club${kind === 'wild' ? ' wild' : ''}${isNew ? ' entering' : ''}" data-club="${club.id}">
+        <article aria-labelledby="cn-${club.id}">
+          <div class="shelf"><div class="shelf-books" aria-hidden="true">${spineHTML(club.book[0])}</div></div>
+          <div>
+          <div class="club-top">
+            <h3 id="cn-${club.id}" tabindex="-1">${esc(club.name)}</h3>
+            ${kind === 'wild' ? '<span class="badge wild">Wildcard</span>' : i === 0 ? '<span class="badge best">Best match</span>' : ''}
+          </div>
+          <p class="meta">Meets ${meet.toLocaleDateString(undefined, { weekday: 'long' })}s at ${fmtTime(meet)}, online. ${club.members} members.</p>
+          <p class="reason">${kind === 'wild' ? `Something different from your usual. ${esc(club.blurb)}` : matchEngine.reasonFor(club, state.chips, usedBooks)}</p>
+          ${tagList(club)}
+          <p class="first">Starting with <em>${esc(club.book[0])}</em> by ${esc(club.book[1])}</p>
+          <div class="actions">
+            <button class="btn btn-primary btn-small" data-join="${club.id}">Join this club<span class="sr-only">: ${esc(club.name)}</span></button>
+            <button class="btn btn-secondary btn-small" data-reject="${club.id}">Not for me<span class="sr-only">: ${esc(club.name)}</span></button>
+          </div>
+          </div>
+        </article>
+      </li>`;
+    };
+
+    const usedBooks = new Set();
+    const cards = [surprise ? card(surprise, 'wild', -1) : '', ...top.map((t, i) => card(t.club, 'match', i, usedBooks))].join('');
+    const empty = !top.length && !surprise;
+
+    app.innerHTML =
+      row(`${backBtn(2, 'Edit my profile')}
+        <h1 tabindex="-1">${empty ? 'That’s every close match' : !top.length ? 'Here’s a wildcard' : `${esc(firstName())}, we found your people`}</h1>
+        <p class="lede">${empty ? 'You’ve passed on every club that fits your profile. Try a wildcard, or edit your profile.' : !top.length ? 'Not a close match, which is the point. Try it, or ask for another.' : 'Picked from your profile.'}</p>`) +
+      (empty ? '' : row(`<ul class="clubs" id="clubs">${cards}</ul>`,
+        'Highlighted tags match your profile. Say “Not for me” and the next club moves up. We’ll show fewer like it.')) +
+      row(`<div class="surprise">
+          <p><strong>Want something different?</strong><br><span class="small muted">See a club outside your usual taste.</span></p>
+          <button class="btn btn-secondary btn-small" id="surprise" ${surpriseCandidates.length ? '' : 'disabled'}>${surpriseCandidates.length ? 'Surprise me' : 'You’ve seen them all'}</button>
+        </div>
+        ${empty ? `<button class="btn btn-primary" data-back="2">Edit my profile</button>` : ''}`);
+    bindBack();
+
+    $$('[data-join]', app).forEach(b => { b.onclick = () => join(b.dataset.join); });
+    $$('[data-reject]', app).forEach(b => { b.onclick = () => reject(b.dataset.reject); });
+    $('#surprise').onclick = () => {
+      // Lowest-scoring club the user hasn't seen on screen right now
+      const pick = surpriseCandidates[surpriseCandidates.length - 1];
+      if (!pick) return;
+      state.surpriseId = pick.club.id;
+      track('surprise');
+      save();
+      viewMatch();
+      const h = $('#cn-' + pick.club.id);
+      if (h) h.focus();
+      announce(`Wildcard: ${pick.club.name}.`);
+    };
+  }
+
+  function reject(id) {
+    if (leavingId) return;
+    leavingId = id;
+    const li = $(`[data-club="${id}"]`, app);
+    const order = $$('[data-club]', app).map(el => el.dataset.club);
+    const pos = order.indexOf(id);
+    const finish = () => {
+      leavingId = null;
+      state.rejected.push(id);
+      if (state.surpriseId === id) state.surpriseId = null;
+      track('notForMe');
+      save();
+      viewMatch();
+      const cards = $$('[data-club] h3', app);
+      const target = cards[Math.min(pos, cards.length - 1)] || $('h1', app);
+      target.focus();
+      announce(`Removed ${CLUB_BY_ID[id].name}. We'll show fewer clubs like it.`);
+    };
+    if (li && !reduceMotion()) { li.classList.add('leaving'); setTimeout(finish, 220); }
+    else finish();
+  }
+
+  function join(id) {
+    state.chosen = id;
+    state.meetingISO = nextMeeting(CLUB_BY_ID[id]);
+    track('joined', { once: true });
+    go(4);
+  }
+
+  function nextMeeting(club) {
+    const d = new Date();
+    d.setHours(club.time[0], club.time[1], 0, 0);
+    const minDate = Date.now() + 3 * 864e5;
+    while (d.getDay() !== club.day || d.getTime() < minDate) d.setDate(d.getDate() + 1);
+    return d.toISOString();
+  }
+  const fmtTime = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
+  /* Confirmation */
+  function viewDone() {
+    const club = CLUB_BY_ID[state.chosen];
+    if (!club) { state.step = 3; return viewMatch(); }
+    const meet = new Date(state.meetingISO);
+    const days = Math.max(1, Math.round((meet - Date.now()) / 864e5));
+    // The club's first book joins the shelf; it only drops in when you've just joined, not on reload
+    const justJoined = lastStep === 3;
+    app.innerHTML =
+      row(`<h1 tabindex="-1" class="display">You’re in, ${esc(firstName())}.</h1>
+        <p class="lede">Welcome to ${esc(club.name)}. ${esc(club.blurb)}</p>`) +
+      row(shelfHTML({ extra: club.book[0], animate: justJoined }),
+        `Your three picks, and the next book on your shelf: <em>${esc(club.book[0])}</em>.`) +
+      row(`<div class="libcard">
+          <h2>${esc(club.name)}</h2>
+          <dl>
+            <dt>First book</dt><dd><em>${esc(club.book[0])}</em> by ${esc(club.book[1])}</dd>
+            <dt>First meeting</dt><dd>${meet.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} at ${fmtTime(meet)}</dd>
+            <dt>Where</dt><dd>Online. The video link arrives by email.</dd>
+            <dt>Members</dt><dd>${club.members + 1}, including you</dd>
+          </dl>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="ics">Add to calendar</button>
+          <button class="link-btn muted-link" id="restart">Start over (demo)</button>
+        </div>`,
+        `<strong>What happens next</strong>
+         <ol>
+           <li>We’ll email the meeting link to ${esc(state.email || 'you')}.</li>
+           <li>Get a copy of the book. You have ${days} days.</li>
+           <li>Say hi in the club chat whenever you’re ready.</li>
+         </ol>`);
+    $('#ics').onclick = () => { downloadICS(club, meet); announce('Calendar file downloaded.'); };
+    $('#restart').onclick = restart;
+  }
+
+  function downloadICS(club, start) {
+    const pad = n => String(n).padStart(2, '0');
+    const local = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    const utc = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const escICS = s => s.replace(/[\\;,]/g, m => '\\' + m);
+    const lines = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Margins//Book Club Prototype//EN', 'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${club.id}-${Date.now()}@margins.example`,
+      `DTSTAMP:${utc(new Date())}`,
+      `DTSTART:${local(start)}`,
+      `DTEND:${local(end)}`,
+      `SUMMARY:${escICS(club.name + ': first meeting')}`,
+      `DESCRIPTION:${escICS('First book: ' + club.book[0] + ' by ' + club.book[1] + '. The video link arrives by email.')}`,
+      'LOCATION:Online (video call)',
+      'END:VEVENT', 'END:VCALENDAR'
+    ];
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = club.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-first-meeting.ics';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  /* Demo metrics panel (?demo=1) */
+  function renderMetrics() {
+    if (!DEMO) return;
+    const pct = (a, b) => b ? Math.round((a / b) * 100) + '%' : '–';
+    const m = metrics;
+    $('#metrics-slot').innerHTML = `<aside class="metrics" aria-label="Demo metrics">
+      <h2>Demo metrics (this browser)</h2>
+      <dl>
+        <div class="kpi" style="display:contents"><dt>Completion rate</dt><dd>${pct(m.joined, m.started)}</dd></div>
+        <div class="kpi" style="display:contents"><dt>Match acceptance</dt><dd>${pct(m.joined, m.reachedMatch)}</dd></div>
+        <div class="kpi" style="display:contents"><dt>“Not for me” rate</dt><dd>${pct(m.notForMe, m.cardsShown)}</dd></div>
+        <hr>
+        <dt>Started</dt><dd>${m.started}</dd>
+        <dt>Reached account</dt><dd>${m.reachedAccount}</dd>
+        <dt>Reached taste</dt><dd>${m.reachedTaste}</dd>
+        <dt>Profiles built</dt><dd>${m.profileBuilt}</dd>
+        <dt>Chips removed / added</dt><dd>${m.chipsRemoved} / ${m.chipsAdded}</dd>
+        <dt>Reached match</dt><dd>${m.reachedMatch}</dd>
+        <dt>Cards shown</dt><dd>${m.cardsShown}</dd>
+        <dt>“Not for me”</dt><dd>${m.notForMe}</dd>
+        <dt>Surprise me</dt><dd>${m.surprise}</dd>
+        <dt>Joined</dt><dd>${m.joined}</dd>
+      </dl>
+      <button class="link-btn muted-link" id="reset-metrics">Reset metrics</button>
+    </aside>`;
+    $('#reset-metrics').onclick = () => {
+      metrics = Object.assign({}, metricDefaults);
+      try { localStorage.setItem(METRICS_KEY, JSON.stringify(metrics)); } catch (e) {}
+      renderMetrics();
+    };
+  }
+
+  render();
+  renderMetrics();
+})();
+</script>
+</body>
+</html>
