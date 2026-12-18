@@ -74,3 +74,7 @@ Supporting signals: how often chips are removed or added (are profiles accurate?
 **Hypothesis:** moving the taste step before any optional profile fields, and showing a personal result within about 2 minutes, raises completion compared with a standard "account, then preferences" flow. To test it, run an A/B test with completion rate as the main metric and the other two as guardrails.
 
 The `?demo=1` panel shows these numbers for sessions in the current browser, so you can demo the measurement idea. It is not real analytics.
+
+## License
+
+[MIT](LICENSE). The fonts are loaded from Google Fonts and keep their own licenses (SIL Open Font License). Book titles and authors are used only as sample data.
